@@ -1,4 +1,4 @@
-import { client } from "./openai";
+import { llm, MODEL } from "./openai";
 import { recordChat, type Meter } from "./meter";
 
 const REWRITE_PROMPT = `You turn a user's question into search queries for a document search engine.
@@ -13,9 +13,9 @@ Rules:
 - Do not answer the question.
 - If the question is broad (like "what are all...", "what can't I...", "tell me everything about..."), write up to 3 queries that each cover a different aspect of the topic.`;
 
-// gpt-5-nano prices, dollars per 1 million tokens
-const INPUT_PRICE = 0.05;
-const OUTPUT_PRICE = 0.4;
+// gpt-6-luna prices, dollars per 1 million tokens
+const INPUT_PRICE = 0.1;
+const OUTPUT_PRICE = 0.5;
 
 // Read {"queries": [...]} from the model's text.
 // Anything broken or empty → fall back to the user's original question.
@@ -34,10 +34,10 @@ function readQueries(text: string, original: string): string[] {
 export async function rewriteQuestion(question: string, meter?: Meter) {
   const started = Date.now();
 
-  const response = await client.chat.completions.create({
-    model: "gpt-5-nano",
+  const response = await llm("rewrite").chat.completions.create({
+    model: MODEL,
     response_format: { type: "json_object" },
-    reasoning_effort: "minimal",   // simple job → don't let the model "think" for seconds    
+    reasoning_effort: "none",   // simple job → no hidden thinking (gpt-6-luna supports "none")    
     messages: [
       { role: "system", content: REWRITE_PROMPT },
       { role: "user", content: question },
@@ -45,7 +45,7 @@ export async function rewriteQuestion(question: string, meter?: Meter) {
   });
 
   const ms = Date.now() - started;
-  recordChat(meter, "rewrite", "gpt-5-nano", ms, response.usage);  
+  recordChat(meter, "rewrite", MODEL, ms, response.usage);  
   const inputTokens = response.usage?.prompt_tokens ?? 0;
   const outputTokens = response.usage?.completion_tokens ?? 0;
   const costUsd = (inputTokens * INPUT_PRICE + outputTokens * OUTPUT_PRICE) / 1_000_000;

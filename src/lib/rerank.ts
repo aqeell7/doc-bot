@@ -1,4 +1,4 @@
-import { client } from "./openai";
+import { llm, MODEL } from "./openai";
 import { RetrievedChunk } from "./answer";
 import { recordChat, type Meter } from "./meter";
 
@@ -63,8 +63,8 @@ export async function rerank(
   const passages = chunks.map((c, i) => `[${i + 1}] ${c.content}`).join("\n\n");
 
   const started = Date.now();  
-  const response = await client.chat.completions.create({
-    model: "gpt-5-nano",
+  const response = await llm("rerank").chat.completions.create({
+    model: MODEL,
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: RERANK_PROMPT.replace("{K}", String(k)) },
@@ -72,7 +72,7 @@ export async function rerank(
     ],
   });
 
-  recordChat(meter, "rerank", "gpt-5-nano", Date.now() - started, response.usage);
+  recordChat(meter, "rerank", MODEL, Date.now() - started, response.usage);
   const text = response.choices[0]?.message?.content ?? "";
   return pickChunks(readRanking(text), chunks, k);
 }

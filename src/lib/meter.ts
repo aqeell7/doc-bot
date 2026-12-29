@@ -3,7 +3,8 @@ import type { StageStat } from "./stage-report";
 
 // Dollars per 1 million tokens. Update if prices change or you add a model.
 const PRICES: Record<string, { input: number; output: number }> = {
-  "gpt-5-nano": { input: 0.05, output: 0.4 },
+  "gpt-6-luna": { input: 0.1, output: 0.5 },
+  "gpt-5-nano": { input: 0.05, output: 0.4 }, // deprecated Dec 2026, kept for old logs
   "gpt-5-mini": { input: 0.25, output: 2.0 },
   "text-embedding-3-small": { input: 0.02, output: 0 },
 };

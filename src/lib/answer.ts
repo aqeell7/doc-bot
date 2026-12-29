@@ -1,4 +1,4 @@
-import { client } from "./openai";
+import { llm, MODEL } from "./openai";
 import { REFUSAL } from "./refusal";
 import { recordChat, type Meter } from "./meter";
 
@@ -29,15 +29,15 @@ export async function answerQuestion(question: string, chunks: RetrievedChunk[],
     const userMessage = "Content:\n" + context + "\n\nQuestion: " + question;
 
     const started = Date.now();    
-    const response = await client.chat.completions.create({
-        model: "gpt-5-nano",
+    const response = await llm("answer").chat.completions.create({
+        model: MODEL,
         messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userMessage }
         ]
     })
     
-    recordChat(meter, "generate", "gpt-5-nano", Date.now() - started, response.usage);
+    recordChat(meter, "generate", MODEL, Date.now() - started, response.usage);
     return response.choices[0]?.message?.content ?? "";
 }
 
@@ -46,8 +46,8 @@ export async function* streamAnswer(question: string, chunks: RetrievedChunk[]):
     const context = chunks.map((chunk, i) => `[${i + 1}] ${chunk.content}`).join("\n\n");
     const userMessage = "Content:\n" + context + "\n\nQuestion: " + question;
 
-    const stream = await client.chat.completions.create({
-        model: "gpt-5-nano",
+    const stream = await llm("answer-stream").chat.completions.create({
+        model: MODEL,
         reasoning_effort: "low",   // middle ground: some thinking for the "does the context answer this?" judgement       
         messages: [
             { role: "system", content: SYSTEM_PROMPT },

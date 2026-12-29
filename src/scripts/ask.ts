@@ -1,3 +1,4 @@
+import { flushTracing, traced } from "../lib/tracing"; // FIRST: start the Langfuse recorder
 import { pool } from "../lib/db";
 import { retrieve, vectorSearch, keywordSearch, SearchMode, SearchFilter } from "../lib/retrieve";
 import { answerQuestion, RetrievedChunk } from "../lib/answer";
@@ -126,7 +127,8 @@ async function main() {
     console.log(`MODE: ${o.mode}${source ? `  SOURCE: ${source}` : ""}  REWRITE: ${o.useRewrite}  RERANK: ${o.useRerank}`);
 
     const reports: StageReport[] = [];
-    for (const q of questions) reports.push(await askOne(q, o));
+    // Each question = one trace in Langfuse, with rewrite / rerank / answer nested inside it.
+    for (const q of questions) reports.push(await traced("ask", { question: q }, () => askOne(q, o)));
 
     if (reports.length > 1) {
       const allCost = reports.reduce((sum, r) => sum + r.totalCostUsd, 0);
@@ -138,6 +140,7 @@ async function main() {
       console.log(`→ about $${(avgCost * 1000).toFixed(3)} per 1,000 questions`);
     }
   } finally {
+    await flushTracing(); // send the last traces before the script exits
     await pool.end();
   }
 }
